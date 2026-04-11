@@ -131,6 +131,7 @@ export interface EmailLog {
   scanRuleId: string | null;
   fromAddress: string;
   subject: string | null;
+  emailDate: Date | null;
   processedAt: Date | null;
   errorMessage: string | null;
   createdAt: Date;
