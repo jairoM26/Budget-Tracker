@@ -176,7 +176,7 @@ model EmailLog {
   scanRuleId   String?
   fromAddress  String
   subject      String?
-  bodyText     String?   @db.Text
+  emailDate    DateTime?
   processedAt  DateTime?
   errorMessage String?
   createdAt    DateTime  @default(now())

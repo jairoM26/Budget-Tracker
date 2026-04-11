@@ -6,6 +6,11 @@ vi.mock("../../src/services/imap-client", () => ({
   testConnection: vi.fn(),
 }));
 
+// Mock email-extraction to avoid calling Claude API during sync tests
+vi.mock("../../src/services/email-extraction", () => ({
+  processEmailLog: vi.fn().mockResolvedValue({ emailLogId: "mock", pendingTransactionId: null, success: true }),
+}));
+
 import { fetchEmailsBySubject } from "../../src/services/imap-client";
 import * as emailSyncService from "../../src/services/email-sync";
 import prisma from "../../src/prisma";
@@ -65,7 +70,7 @@ describe("Email Sync Service", () => {
         from: "bank@notifications.com",
         subject: "Notificación de transacción",
         date: new Date("2026-03-25T10:00:00Z"),
-        bodyText: "Comercio: Starbucks\nMonto: $45.00",
+        bodyText: "Comercio: Starbucks\nMonto: $45.00",  // bodyText still returned by IMAP client but not stored
       },
       {
         uid: 1002,
@@ -185,7 +190,7 @@ describe("Email Sync Service", () => {
         uid: 1,
         from: "bank@test.com",
         subject: "Transaction",
-        date: new Date(),
+        date: new Date("2026-03-25T10:00:00Z"),
         bodyText: "Amount: $50",
       },
     ]);
