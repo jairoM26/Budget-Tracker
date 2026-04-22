@@ -9,6 +9,7 @@ const NAV_LINKS = [
   { to: "/transactions", label: "Transactions" },
   { to: "/budgets", label: "Budgets" },
   { to: "/recurring-rules", label: "Recurring" },
+  { to: "/settings/email", label: "Email" },
 ];
 
 export function AppHeader({ activePath }: { activePath?: string }) {

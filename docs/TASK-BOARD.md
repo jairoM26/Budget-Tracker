@@ -194,17 +194,17 @@ Tasks are sized by **relative complexity and uncertainty**, not time. Use past c
 | ID    | Task                                                           | Size | Status | Depends on  |
 |-------|----------------------------------------------------------------|------|--------|-------------|
 | T-090 | Design and document email ingestion pipeline (ADR-09)          | M    | done   | M7 complete |
-| T-091 | Prisma schema: EmailConnection, ScanRule, EmailLog, PendingTransaction models + migration | M | todo | T-090 |
-| T-092 | Implement email connection service (IMAP via imapflow + Gmail API OAuth) | L | todo | T-091 |
-| T-093 | Implement scan rule engine: connect, search by subject filter, fetch new emails since last sync | M | todo | T-092 |
-| T-094 | Build AI extraction service: email body → structured transaction (Claude Sonnet, tool use) | M | todo | T-093 |
-| T-095 | Build AI category suggestion: history-based matching with Claude fallback | M | todo | T-091 |
-| T-096 | Implement PendingTransaction CRUD + approve/reject endpoints (approve creates real transaction) | M | todo | T-094 |
-| T-097 | Integrate daily cron job for email sync + manual "Sync now" endpoint | S | todo | T-094 |
+| T-091 | Prisma schema: EmailConnection, ScanRule, EmailLog, PendingTransaction models + migration | M | done | T-090 |
+| T-092 | Implement email connection service (IMAP via imapflow + Gmail API OAuth) | L | done | T-091 |
+| T-093 | Implement scan rule engine: connect, search by subject filter, fetch new emails since last sync | M | done | T-092 |
+| T-094 | Build AI extraction service: email body → structured transaction (Claude Sonnet, tool use) | M | done | T-093 |
+| T-095 | Build AI category suggestion: history-based matching with Claude fallback | M | done | T-091 |
+| T-096 | Implement PendingTransaction CRUD + approve/reject endpoints (approve creates real transaction) | M | done | T-094 |
+| T-097 | Integrate daily cron job for email sync + manual "Sync now" endpoint | S | done | T-094 |
 | T-098 | Build email connection settings UI (connect email, manage scan rules, preview extraction) | L | todo | T-093 |
 | T-099 | Build review queue UI with approve/edit/reject + batch operations | M | todo | T-096 |
 | T-100 | Integrate category suggestion into TransactionForm (debounced, with "Suggested" badge) | S | todo | T-095 |
-| T-101 | Integration tests: email sync, AI extraction (mocked), pending transaction CRUD, approve flow | M | todo | T-097 |
+| T-101 | Integration tests: email sync, AI extraction (mocked), pending transaction CRUD, approve flow | M | done | T-097 |
 | T-102 | E2E tests: settings → connect email → review queue → approve transaction journey | S | todo | T-100 |
 
 ---
