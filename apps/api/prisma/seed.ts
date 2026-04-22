@@ -1,5 +1,6 @@
-import { PrismaClient, TransactionType } from "@prisma/client";
+import { PrismaClient, TransactionType, PendingTransactionStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { encrypt } from "../src/utils/encryption";
 
 const prisma = new PrismaClient();
 
@@ -144,6 +145,183 @@ async function main() {
     },
   });
 
+  // --- Email connections, scan rules, email logs, pending transactions ---
+
+  const imapCreds = encrypt(JSON.stringify({
+    provider: "IMAP",
+    host: "imap.gmail.com",
+    port: 993,
+    tls: true,
+    password: "fake-app-password-for-demo",
+  }));
+
+  const emailConnection = await prisma.emailConnection.create({
+    data: {
+      userId: user.id,
+      provider: "IMAP",
+      email: "demo@budgetapp.com",
+      encryptedCreds: imapCreds,
+      active: true,
+      lastSyncAt: d(thisYear, thisMonth, 15),
+    },
+  });
+
+  const scanRules = await Promise.all([
+    prisma.scanRule.create({
+      data: {
+        emailConnectionId: emailConnection.id,
+        subjectFilter: "Payment receipt",
+        active: true,
+      },
+    }),
+    prisma.scanRule.create({
+      data: {
+        emailConnectionId: emailConnection.id,
+        subjectFilter: "Bank alert",
+        active: true,
+      },
+    }),
+    prisma.scanRule.create({
+      data: {
+        emailConnectionId: emailConnection.id,
+        subjectFilter: "Invoice",
+        active: false,
+      },
+    }),
+  ]);
+
+  const [ruleReceipt, ruleAlert] = scanRules;
+
+  // Email logs (some processed, one unprocessed)
+  const emailLogs = await Promise.all([
+    prisma.emailLog.create({
+      data: {
+        userId: user.id,
+        scanRuleId: ruleReceipt.id,
+        fromAddress: "noreply@supermarket.com",
+        subject: "Payment receipt - Order #4821",
+        emailDate: d(thisYear, thisMonth, 14),
+        processedAt: d(thisYear, thisMonth, 15),
+      },
+    }),
+    prisma.emailLog.create({
+      data: {
+        userId: user.id,
+        scanRuleId: ruleReceipt.id,
+        fromAddress: "receipts@uber.com",
+        subject: "Payment receipt for your trip",
+        emailDate: d(thisYear, thisMonth, 13),
+        processedAt: d(thisYear, thisMonth, 15),
+      },
+    }),
+    prisma.emailLog.create({
+      data: {
+        userId: user.id,
+        scanRuleId: ruleAlert.id,
+        fromAddress: "alerts@mybank.com",
+        subject: "Bank alert: Direct debit processed",
+        emailDate: d(thisYear, thisMonth, 12),
+        processedAt: d(thisYear, thisMonth, 15),
+      },
+    }),
+    prisma.emailLog.create({
+      data: {
+        userId: user.id,
+        scanRuleId: ruleReceipt.id,
+        fromAddress: "billing@netflix.com",
+        subject: "Payment receipt - Netflix subscription",
+        emailDate: d(thisYear, thisMonth, 10),
+        processedAt: d(thisYear, thisMonth, 15),
+      },
+    }),
+    prisma.emailLog.create({
+      data: {
+        userId: user.id,
+        scanRuleId: ruleAlert.id,
+        fromAddress: "alerts@mybank.com",
+        subject: "Bank alert: Card purchase",
+        emailDate: d(thisYear, thisMonth, 11),
+        processedAt: d(thisYear, thisMonth, 15),
+      },
+    }),
+  ]);
+
+  // Pending transactions — mix of PENDING, APPROVED, REJECTED
+  await Promise.all([
+    prisma.pendingTransaction.create({
+      data: {
+        userId: user.id,
+        emailLogId: emailLogs[0].id,
+        amount: "32500.00",
+        type: TransactionType.EXPENSE,
+        description: "Supermarket groceries",
+        merchant: "MegaSuper",
+        date: d(thisYear, thisMonth, 14),
+        categoryId: food.id,
+        status: PendingTransactionStatus.PENDING,
+        confidence: "0.92",
+      },
+    }),
+    prisma.pendingTransaction.create({
+      data: {
+        userId: user.id,
+        emailLogId: emailLogs[1].id,
+        amount: "4750.00",
+        type: TransactionType.EXPENSE,
+        description: "Uber trip to downtown",
+        merchant: "Uber",
+        date: d(thisYear, thisMonth, 13),
+        categoryId: transport.id,
+        status: PendingTransactionStatus.PENDING,
+        confidence: "0.88",
+      },
+    }),
+    prisma.pendingTransaction.create({
+      data: {
+        userId: user.id,
+        emailLogId: emailLogs[2].id,
+        amount: "280000.00",
+        type: TransactionType.EXPENSE,
+        description: "Monthly rent direct debit",
+        merchant: "Landlord",
+        date: d(thisYear, thisMonth, 12),
+        categoryId: housing.id,
+        status: PendingTransactionStatus.PENDING,
+        confidence: "0.95",
+      },
+    }),
+    prisma.pendingTransaction.create({
+      data: {
+        userId: user.id,
+        emailLogId: emailLogs[3].id,
+        amount: "8000.00",
+        type: TransactionType.EXPENSE,
+        description: "Netflix monthly subscription",
+        merchant: "Netflix",
+        date: d(thisYear, thisMonth, 10),
+        categoryId: entertainment.id,
+        status: PendingTransactionStatus.APPROVED,
+        confidence: "0.98",
+        reviewedAt: d(thisYear, thisMonth, 15),
+      },
+    }),
+    prisma.pendingTransaction.create({
+      data: {
+        userId: user.id,
+        emailLogId: emailLogs[4].id,
+        amount: "5000.00",
+        type: TransactionType.EXPENSE,
+        description: "Unknown card purchase",
+        merchant: null,
+        date: d(thisYear, thisMonth, 11),
+        categoryId: null,
+        status: PendingTransactionStatus.REJECTED,
+        confidence: "0.35",
+        reviewedAt: d(thisYear, thisMonth, 15),
+      },
+    }),
+  ]);
+
   console.log("Seed completed successfully!");
   console.log(`  Demo user: ${email} / demo1234`);
   console.log(`  Categories: ${categories.length}`);
@@ -151,6 +329,10 @@ async function main() {
   console.log(`  Budgets: 2 (this month + last month)`);
   console.log(`  Budget ID (this month): ${thisMonthBudget.id}`);
   console.log(`  Budget ID (last month): ${lastMonthBudget.id}`);
+  console.log(`  Email connections: 1`);
+  console.log(`  Scan rules: ${scanRules.length}`);
+  console.log(`  Email logs: ${emailLogs.length}`);
+  console.log(`  Pending transactions: 5 (3 pending, 1 approved, 1 rejected)`);
 }
 
 main()

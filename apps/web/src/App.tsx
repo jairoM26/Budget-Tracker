@@ -8,6 +8,7 @@ import { CategoriesPage } from "./pages/CategoriesPage";
 import { TransactionsPage } from "./pages/TransactionsPage";
 import { BudgetsPage } from "./pages/BudgetsPage";
 import { RecurringRulesPage } from "./pages/RecurringRulesPage";
+import { EmailSettingsPage } from "./pages/EmailSettingsPage";
 
 function App() {
   return (
@@ -53,6 +54,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <RecurringRulesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/settings/email"
+            element={
+              <ProtectedRoute>
+                <EmailSettingsPage />
               </ProtectedRoute>
             }
           />
